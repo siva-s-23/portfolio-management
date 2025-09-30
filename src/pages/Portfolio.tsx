@@ -120,10 +120,12 @@ const Portfolio: React.FC = () => {
 
         // Map Excel rows -> NavData
         const toNavData = (rows: any[]): NavData[] =>
-          rows.map((row) => ({
-            date: row["nav date"],
-            nav: parseFloat(row["nav (rs)"]),
-          }));
+          rows
+            .map((row) => ({
+              date: row["nav date"],
+              nav: parseFloat(row["nav (rs)"]),
+            }))
+            .reverse(); // <-- flip to ascending order
 
         const focusedNavData = toNavData(focusedJson);
         const niftyNavData = toNavData(niftyJson);

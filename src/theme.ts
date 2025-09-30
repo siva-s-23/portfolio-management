@@ -32,35 +32,41 @@ export const theme = createTheme({
   typography: {
     fontFamily: '"Roboto", "Helvetica", "Arial", sans-serif',
     h1: {
-      fontSize: "2rem",
+      fontSize: "2.5rem",
       fontWeight: 700,
       color: "#333333",
+      lineHeight: 1.2,
     },
     h2: {
       fontSize: "1.5rem",
       fontWeight: 700,
       color: "#333333",
+      lineHeight: 1.3,
     },
     h3: {
       fontSize: "1.25rem",
-      fontWeight: 600,
+      fontWeight: 700,
       color: "#333333",
+      lineHeight: 1.3,
     },
     body1: {
       fontSize: "1rem",
       color: "#333333",
+      lineHeight: 1.5,
     },
     body2: {
       fontSize: "0.875rem",
       color: "#616161",
+      lineHeight: 1.4,
     },
   },
   components: {
     MuiCard: {
       styleOverrides: {
         root: {
-          borderRadius: 8,
-          boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
+          borderRadius: 4,
+          boxShadow: "none",
+          border: "1px solid #E0E0E0",
         },
       },
     },

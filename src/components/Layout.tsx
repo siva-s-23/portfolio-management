@@ -11,28 +11,52 @@ import {
   Avatar,
   Divider,
 } from "@mui/material";
-import {
-  Home as HomeIcon,
-  Business as BusinessIcon,
-  Science as ScienceIcon,
-  Chat as SlackIcon,
-  PersonAdd as PersonAddIcon,
-  CardGiftcard as GiftIcon,
-  Person as PersonIcon,
-  KeyboardArrowDown as ArrowDownIcon,
-} from "@mui/icons-material";
+import { HomeOutlined as HomeIcon } from "@mui/icons-material";
+import { BusinessOutlined as BusinessIcon } from "@mui/icons-material";
+import { ScienceOutlined as ScienceIcon } from "@mui/icons-material";
+import { ChatOutlined as SlackIcon } from "@mui/icons-material";
+import { PersonAddOutlined as PersonAddIcon } from "@mui/icons-material";
+import { CardGiftcardOutlined as GiftIcon } from "@mui/icons-material";
+import { PersonOutline as PersonIcon } from "@mui/icons-material";
+import { KeyboardArrowDown as ArrowDownIcon } from "@mui/icons-material"; // still the same
+
 import { useNavigate, useLocation } from "react-router-dom";
 
 const drawerWidth = 280;
 
 const navigationItems = [
-  { text: "Home", icon: <HomeIcon />, path: "/" },
-  { text: "Portfolios", icon: <BusinessIcon />, path: "/portfolios" },
-  { text: "Experimentals", icon: <ScienceIcon />, path: "/experimentals" },
-  { text: "Slack Archives", icon: <SlackIcon />, path: "/slack" },
-  { text: "Refer a friend", icon: <PersonAddIcon />, path: "/refer" },
-  { text: "Gift a subscription", icon: <GiftIcon />, path: "/gift" },
-  { text: "Account", icon: <PersonIcon />, path: "/account" },
+  { text: "Home", icon: <HomeIcon />, path: "/", disabled: false },
+  {
+    text: "Portfolios",
+    icon: <BusinessIcon />,
+    path: "/portfolios",
+    disabled: false,
+  },
+  {
+    text: "Experimentals",
+    icon: <ScienceIcon />,
+    path: "/experimentals",
+    disabled: true,
+  },
+  {
+    text: "Slack Archives",
+    icon: <SlackIcon />,
+    path: "/slack",
+    disabled: true,
+  },
+  {
+    text: "Refer a friend",
+    icon: <PersonAddIcon />,
+    path: "/refer",
+    disabled: true,
+  },
+  {
+    text: "Gift a subscription",
+    icon: <GiftIcon />,
+    path: "/gift",
+    disabled: true,
+  },
+  { text: "Account", icon: <PersonIcon />, path: "/account", disabled: true },
 ];
 
 const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -49,7 +73,7 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
           "& .MuiDrawer-paper": {
             width: drawerWidth,
             boxSizing: "border-box",
-            backgroundColor: "#F5F5F5",
+            backgroundColor: "#FFFFFF",
           },
         }}
       >
@@ -90,30 +114,36 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
         </Box>
 
         {/* Navigation */}
-        <List sx={{ px: 2, py: 1 }}>
+        <List sx={{ p: 0 }}>
           {navigationItems.map((item) => (
             <ListItem key={item.text} disablePadding>
               <ListItemButton
-                onClick={() => navigate(item.path)}
+                onClick={() => !item.disabled && navigate(item.path)}
+                disabled={item.disabled} // <-- disables click & applies disabled styling
                 sx={{
                   borderRadius: 1,
-                  mb: 0.5,
                   backgroundColor:
                     location.pathname === item.path ? "#EEEEEE" : "transparent",
                   "&:hover": {
-                    backgroundColor: "#EEEEEE",
+                    backgroundColor: item.disabled ? "transparent" : "#EEEEEE",
                   },
+                  color: item.disabled ? "#BDBDBD" : "#333333", // optional: gray out disabled
                 }}
               >
-                <ListItemIcon sx={{ minWidth: 40, color: "#333333" }}>
+                <ListItemIcon
+                  sx={{
+                    minWidth: 40,
+                    color: item.disabled ? "#5a5757ff" : "#333333",
+                  }}
+                >
                   {item.icon}
                 </ListItemIcon>
                 <ListItemText
                   primary={item.text}
                   primaryTypographyProps={{
                     fontSize: "0.9rem",
-                    color: "#333333",
                     fontWeight: location.pathname === item.path ? 600 : 400,
+                    color: item.disabled ? "#5a5757ff" : "#333333",
                   }}
                 />
               </ListItemButton>
@@ -124,7 +154,16 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
         {/* User Info Section */}
         <Box sx={{ mt: "auto", p: 2 }}>
           <Divider sx={{ mb: 2 }} />
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1 }}>
+
+          {/* Top row: Avatar + CMP1Y */}
+          <Box
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between", // space between avatar and CMP1Y
+              mb: 1,
+            }}
+          >
             <Avatar
               sx={{
                 bgcolor: "#1B5E20",
@@ -135,17 +174,19 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
             >
               RN
             </Avatar>
-            <ArrowDownIcon sx={{ fontSize: 16, color: "#333333" }} />
+            <Box textAlign={"right"}>
+              <Typography
+                variant="body2"
+                sx={{ color: "#333333", fontWeight: 500 }}
+              >
+                CMP1Y
+              </Typography>
+              {/* Validity info below */}
+              <Typography variant="caption" sx={{ color: "#616161" }}>
+                Valid till Apr 19, 2025
+              </Typography>
+            </Box>
           </Box>
-          <Typography
-            variant="body2"
-            sx={{ color: "#333333", fontWeight: 500, mb: 0.5 }}
-          >
-            CMP1Y
-          </Typography>
-          <Typography variant="caption" sx={{ color: "#616161" }}>
-            Valid till Apr 19, 2025
-          </Typography>
         </Box>
       </Drawer>
 
@@ -156,7 +197,6 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
           flexGrow: 1,
           backgroundColor: "#FFFFFF",
           minHeight: "100vh",
-          p: 3,
         }}
       >
         {children}

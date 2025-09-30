@@ -11,7 +11,6 @@ import {
   Paper,
   IconButton,
   TextField,
-  Grid,
   Button,
 } from "@mui/material";
 import { Download as DownloadIcon } from "@mui/icons-material";
@@ -64,6 +63,12 @@ const Portfolio: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [fromDate, setFromDate] = useState("2019-01-01");
   const [toDate, setToDate] = useState("2024-04-24");
+  const [filteredChartData, setFilteredChartData] = useState<ChartData[]>([]);
+  const [focusedMinDate, setFocusedMinDate] = useState<string>("");
+  const [focusedMaxDate, setFocusedMaxDate] = useState<string>("");
+  const [niftyMinDate, setNiftyMinDate] = useState<string>("");
+  const [niftyMaxDate, setNiftyMaxDate] = useState<string>("");
+  const [noData, setNoData] = useState(false);
 
   useEffect(() => {
     const loadData = async () => {
@@ -133,6 +138,14 @@ const Portfolio: React.FC = () => {
         setFocusedData(focusedNavData);
         setNifty50Data(niftyNavData);
 
+        // Set min/max dates for each file
+        setFocusedMinDate(focusedNavData[0]?.date || "");
+        setFocusedMaxDate(
+          focusedNavData[focusedNavData.length - 1]?.date || ""
+        );
+        setNiftyMinDate(niftyNavData[0]?.date || "");
+        setNiftyMaxDate(niftyNavData[niftyNavData.length - 1]?.date || "");
+
         // Create chart data
         const chartDataArray: ChartData[] = [];
         const minLength = Math.min(focusedNavData.length, niftyNavData.length);
@@ -173,6 +186,43 @@ const Portfolio: React.FC = () => {
 
     loadData();
   }, []);
+
+  useEffect(() => {
+    // Check if selected dates are within limits
+    if (!focusedMinDate || !focusedMaxDate || !niftyMinDate || !niftyMaxDate) {
+      setNoData(false);
+      setFilteredChartData([]);
+      return;
+    }
+
+    const minDate = new Date(
+      focusedMinDate < niftyMinDate ? focusedMinDate : niftyMinDate
+    );
+    const maxDate = new Date(
+      focusedMaxDate > niftyMaxDate ? focusedMaxDate : niftyMaxDate
+    );
+    const from = new Date(fromDate);
+    const to = new Date(toDate);
+
+    if (from < minDate || to > maxDate) {
+      setNoData(true);
+      setFilteredChartData([]);
+    } else {
+      setNoData(false);
+      const filtered = chartData.filter(
+        (d) => new Date(d.date) >= from && new Date(d.date) <= to
+      );
+      setFilteredChartData(filtered);
+    }
+  }, [
+    fromDate,
+    toDate,
+    chartData,
+    focusedMinDate,
+    focusedMaxDate,
+    niftyMinDate,
+    niftyMaxDate,
+  ]);
 
   const calculatePerformanceMetrics = (
     data: NavData[]
@@ -371,8 +421,26 @@ const Portfolio: React.FC = () => {
 
           <Box sx={{ display: "flex", alignItems: "center", gap: 2, mb: 3 }}>
             <Typography variant="body2" sx={{ color: "#616161" }}>
-              Live since 2019-01-01
+              Live since {focusedMinDate}
             </Typography>
+            <TextField
+              label="From date"
+              type="date"
+              value={fromDate}
+              onChange={(e) => setFromDate(e.target.value)}
+              size="small"
+              InputLabelProps={{ shrink: true }}
+              sx={{ minWidth: 140 }}
+            />
+            <TextField
+              label="To date"
+              type="date"
+              value={toDate}
+              onChange={(e) => setToDate(e.target.value)}
+              size="small"
+              InputLabelProps={{ shrink: true }}
+              sx={{ minWidth: 140 }}
+            />
             <Button
               onClick={handleReset}
               sx={{
@@ -392,113 +460,98 @@ const Portfolio: React.FC = () => {
             </Button>
           </Box>
 
-          <Grid container spacing={2} sx={{ mb: 3 }}>
-            <Grid size={{ xs: 6 }}>
-              <TextField
-                label="From date"
-                value={fromDate}
-                onChange={(e) => setFromDate(e.target.value)}
-                size="small"
-                fullWidth
-                InputLabelProps={{ shrink: true }}
-              />
-            </Grid>
-            <Grid size={{ xs: 6 }}>
-              <TextField
-                label="To date"
-                value={toDate}
-                onChange={(e) => setToDate(e.target.value)}
-                size="small"
-                fullWidth
-                InputLabelProps={{ shrink: true }}
-              />
-            </Grid>
-          </Grid>
+          {noData ? (
+            <Typography color="error" sx={{ mb: 2 }}>
+              No data available for the selected dates.
+            </Typography>
+          ) : (
+            <>
+              {/* Equity Curve Chart */}
+              <Box sx={{ height: 300, mb: 4 }}>
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={filteredChartData}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E0E0E0" />
+                    <XAxis
+                      dataKey="date"
+                      tick={{ fontSize: 12 }}
+                      tickFormatter={(value) =>
+                        new Date(value).toLocaleDateString("en-US", {
+                          month: "short",
+                          year: "2-digit",
+                        })
+                      }
+                    />
+                    <YAxis
+                      domain={[0, 400]}
+                      tick={{ fontSize: 12 }}
+                      tickCount={8}
+                    />
+                    <Tooltip
+                      labelFormatter={(value) =>
+                        new Date(value).toLocaleDateString()
+                      }
+                      formatter={(value, name) => [
+                        `${value}`,
+                        name === "focused" ? "Focused" : "NIFTY50",
+                      ]}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="focused"
+                      stroke="#4CAF50"
+                      strokeWidth={2}
+                      dot={false}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="nifty50"
+                      stroke="#2196F3"
+                      strokeWidth={2}
+                      dot={false}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </Box>
 
-          {/* Equity Curve Chart */}
-          <Box sx={{ height: 300, mb: 4 }}>
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={chartData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E0E0E0" />
-                <XAxis
-                  dataKey="date"
-                  tick={{ fontSize: 12 }}
-                  tickFormatter={(value) =>
-                    new Date(value).toLocaleDateString("en-US", {
-                      month: "short",
-                      year: "2-digit",
-                    })
-                  }
-                />
-                <YAxis
-                  domain={[0, 400]}
-                  tick={{ fontSize: 12 }}
-                  tickCount={8}
-                />
-                <Tooltip
-                  labelFormatter={(value) =>
-                    new Date(value).toLocaleDateString()
-                  }
-                  formatter={(value, name) => [
-                    `${value}`,
-                    name === "focused" ? "Focused" : "NIFTY50",
-                  ]}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="focused"
-                  stroke="#4CAF50"
-                  strokeWidth={2}
-                  dot={false}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="nifty50"
-                  stroke="#2196F3"
-                  strokeWidth={2}
-                  dot={false}
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          </Box>
-
-          {/* Drawdown Chart */}
-          <Box sx={{ height: 200 }}>
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={chartData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E0E0E0" />
-                <XAxis
-                  dataKey="date"
-                  tick={{ fontSize: 12 }}
-                  tickFormatter={(value) =>
-                    new Date(value).toLocaleDateString("en-US", {
-                      month: "short",
-                      year: "2-digit",
-                    })
-                  }
-                />
-                <YAxis
-                  domain={[-40, 0]}
-                  tick={{ fontSize: 12 }}
-                  tickCount={5}
-                />
-                <Tooltip
-                  labelFormatter={(value) =>
-                    new Date(value).toLocaleDateString()
-                  }
-                  formatter={(value) => [`${value}%`, "Drawdown"]}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="drawdown"
-                  stroke="#f44336"
-                  fill="#f44336"
-                  fillOpacity={0.3}
-                  strokeWidth={2}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </Box>
+              {/* Drawdown Chart */}
+              <Box sx={{ height: 200 }}>
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={filteredChartData}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E0E0E0" />
+                    <XAxis
+                      dataKey="date"
+                      tick={{ fontSize: 12 }}
+                      tickFormatter={(value) =>
+                        new Date(value).toLocaleDateString("en-US", {
+                          month: "short",
+                          year: "2-digit",
+                        })
+                      }
+                    />
+                    <YAxis
+                      domain={[-40, 0]}
+                      tick={{ fontSize: 12 }}
+                      tickCount={5}
+                    />
+                    <Tooltip
+                      labelFormatter={(value) =>
+                        new Date(value).toLocaleDateString()
+                      }
+                      formatter={(value) => [`${value}%`, "Drawdown"]}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="drawdown"
+                      stroke="#f44336"
+                      fill="#f44336"
+                      fillOpacity={0.3}
+                      strokeWidth={2}
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </Box>
+            </>
+          )}
         </Box>
       </Box>
     </Box>

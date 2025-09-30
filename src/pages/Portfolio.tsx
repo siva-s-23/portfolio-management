@@ -27,6 +27,7 @@ import {
   Tooltip,
 } from "recharts";
 import Papa from "papaparse";
+import * as XLSX from "xlsx";
 
 interface NavData {
   date: string;
@@ -64,37 +65,68 @@ const Portfolio: React.FC = () => {
   const [fromDate, setFromDate] = useState("2019-01-01");
   const [toDate, setToDate] = useState("2024-04-24");
 
-  // Load CSV data
   useEffect(() => {
     const loadData = async () => {
       try {
-        // Load focused portfolio data
-        const focusedResponse = await fetch("/data/focused-portfolio.csv");
-        const focusedText = await focusedResponse.text();
-        const focusedParsed = Papa.parse(focusedText, {
-          header: true,
-          skipEmptyLines: true,
-        });
+        const loadExcel = async (url: string) => {
+          const file = await fetch(url);
+          const buffer = await file.arrayBuffer();
+          const workbook = XLSX.read(buffer, { type: "array" });
+          const sheetName = workbook.SheetNames[0];
+          const sheet = workbook.Sheets[sheetName];
 
-        // Load NIFTY50 data
-        const niftyResponse = await fetch("/data/nifty50.csv");
-        const niftyText = await niftyResponse.text();
-        const niftyParsed = Papa.parse(niftyText, {
-          header: true,
-          skipEmptyLines: true,
-        });
+          // Convert entire sheet to JSON (no headers yet)
+          const rawRows: any[] = XLSX.utils.sheet_to_json(sheet, {
+            header: 1, // returns arrays instead of objects
+            blankrows: false,
+          });
 
-        const focusedNavData: NavData[] = focusedParsed.data.map(
-          (row: any) => ({
-            date: row["NAV Date"],
-            nav: parseFloat(row["NAV (Rs)"]),
-          })
+          // Find header row (the one containing "NAV Date")
+          const headerRowIndex = rawRows.findIndex((row) =>
+            row.some((cell: any) =>
+              String(cell).toLowerCase().includes("nav date")
+            )
+          );
+
+          if (headerRowIndex === -1) {
+            throw new Error("No header row found in Excel file");
+          }
+
+          // Extract headers and normalize them
+          const headers = rawRows[headerRowIndex].map((h: any) =>
+            String(h).trim().toLowerCase()
+          );
+
+          // Slice data after header
+          const dataRows = rawRows.slice(headerRowIndex + 1);
+
+          // Convert rows into objects
+          const json = dataRows.map((row) => {
+            const obj: any = {};
+            headers.forEach((h: string, i: number) => {
+              obj[h] = row[i];
+            });
+            return obj;
+          });
+
+          return json;
+        };
+
+        // Load both files
+        const focusedJson = await loadExcel(
+          "/data/React Assignment Historical NAV Report.xlsx"
         );
+        const niftyJson = await loadExcel("/data/benchmark.xlsx");
 
-        const niftyNavData: NavData[] = niftyParsed.data.map((row: any) => ({
-          date: row["NAV Date"],
-          nav: parseFloat(row["NAV (Rs)"]),
-        }));
+        // Map Excel rows -> NavData
+        const toNavData = (rows: any[]): NavData[] =>
+          rows.map((row) => ({
+            date: row["nav date"],
+            nav: parseFloat(row["nav (rs)"]),
+          }));
+
+        const focusedNavData = toNavData(focusedJson);
+        const niftyNavData = toNavData(niftyJson);
 
         setFocusedData(focusedNavData);
         setNifty50Data(niftyNavData);
@@ -106,8 +138,6 @@ const Portfolio: React.FC = () => {
         for (let i = 0; i < minLength; i++) {
           const focusedNav = focusedNavData[i].nav;
           const niftyNav = niftyNavData[i].nav;
-
-          // Calculate drawdown (simplified - in real app, this would be more complex)
           const maxFocused = Math.max(
             ...focusedNavData.slice(0, i + 1).map((d) => d.nav)
           );
@@ -117,13 +147,13 @@ const Portfolio: React.FC = () => {
             date: focusedNavData[i].date,
             focused: focusedNav,
             nifty50: niftyNav,
-            drawdown: drawdown,
+            drawdown,
           });
         }
 
         setChartData(chartDataArray);
 
-        // Calculate performance metrics (simplified)
+        // Performance metrics
         const focusedPerformance = calculatePerformanceMetrics(focusedNavData);
         const niftyPerformance = calculatePerformanceMetrics(niftyNavData);
 
@@ -134,7 +164,7 @@ const Portfolio: React.FC = () => {
 
         setLoading(false);
       } catch (error) {
-        console.error("Error loading data:", error);
+        console.error("Error loading Excel data:", error);
         setLoading(false);
       }
     };

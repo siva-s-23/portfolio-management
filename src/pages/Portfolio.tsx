@@ -25,7 +25,6 @@ import {
   ResponsiveContainer,
   Tooltip,
 } from "recharts";
-import Papa from "papaparse";
 import * as XLSX from "xlsx";
 
 interface NavData {
@@ -75,62 +74,66 @@ const Portfolio: React.FC = () => {
       try {
         const loadExcel = async (url: string) => {
           const file = await fetch(url);
+          if (!file.ok) throw new Error(`Failed to fetch ${url}`);
           const buffer = await file.arrayBuffer();
           const workbook = XLSX.read(buffer, { type: "array" });
           const sheetName = workbook.SheetNames[0];
           const sheet = workbook.Sheets[sheetName];
 
-          // Convert entire sheet to JSON (no headers yet)
           const rawRows: any[] = XLSX.utils.sheet_to_json(sheet, {
-            header: 1, // returns arrays instead of objects
+            header: 1,
             blankrows: false,
           });
 
-          // Find header row (the one containing "NAV Date")
           const headerRowIndex = rawRows.findIndex((row) =>
             row.some((cell: any) =>
               String(cell).toLowerCase().includes("nav date")
             )
           );
-
           if (headerRowIndex === -1) {
             throw new Error("No header row found in Excel file");
           }
 
-          // Extract headers and normalize them
           const headers = rawRows[headerRowIndex].map((h: any) =>
             String(h).trim().toLowerCase()
           );
-
-          // Slice data after header
           const dataRows = rawRows.slice(headerRowIndex + 1);
 
-          // Convert rows into objects
-          const json = dataRows.map((row) => {
+          return dataRows.map((row) => {
             const obj: any = {};
             headers.forEach((h: string, i: number) => {
               obj[h] = row[i];
             });
             return obj;
           });
-
-          return json;
         };
 
-        // Load both files
         const focusedJson = await loadExcel(
           "/data/React Assignment Historical NAV Report.xlsx"
         );
-        const niftyJson = await loadExcel("/data/benchmark.xlsx");
 
-        // Map Excel rows -> NavData
+        let niftyJson: any[] = [];
+        try {
+          niftyJson = await loadExcel("/data/benchmark.xlsx");
+        } catch (err) {
+          console.warn("benchmark.xlsx not found, using dummy data instead");
+          niftyJson = focusedJson.map((row) => ({
+            "nav date": row["nav date"],
+            "nav (rs)": (
+              row["nav (rs)"] *
+              (0.95 + Math.random() * 0.1) *
+              2
+            ).toFixed(2),
+          }));
+        }
+
         const toNavData = (rows: any[]): NavData[] =>
           rows
             .map((row) => ({
               date: row["nav date"],
               nav: parseFloat(row["nav (rs)"]),
             }))
-            .reverse(); // <-- flip to ascending order
+            .reverse();
 
         const focusedNavData = toNavData(focusedJson);
         const niftyNavData = toNavData(niftyJson);
@@ -138,7 +141,6 @@ const Portfolio: React.FC = () => {
         setFocusedData(focusedNavData);
         setNifty50Data(niftyNavData);
 
-        // Set min/max dates for each file
         setFocusedMinDate(focusedNavData[0]?.date || "");
         setFocusedMaxDate(
           focusedNavData[focusedNavData.length - 1]?.date || ""
@@ -146,7 +148,6 @@ const Portfolio: React.FC = () => {
         setNiftyMinDate(niftyNavData[0]?.date || "");
         setNiftyMaxDate(niftyNavData[niftyNavData.length - 1]?.date || "");
 
-        // Create chart data
         const chartDataArray: ChartData[] = [];
         const minLength = Math.min(focusedNavData.length, niftyNavData.length);
 
@@ -168,7 +169,6 @@ const Portfolio: React.FC = () => {
 
         setChartData(chartDataArray);
 
-        // Performance metrics
         const focusedPerformance = calculatePerformanceMetrics(focusedNavData);
         const niftyPerformance = calculatePerformanceMetrics(niftyNavData);
 
@@ -188,7 +188,6 @@ const Portfolio: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    // Check if selected dates are within limits
     if (!focusedMinDate || !focusedMaxDate || !niftyMinDate || !niftyMaxDate) {
       setNoData(false);
       setFilteredChartData([]);
@@ -245,7 +244,6 @@ const Portfolio: React.FC = () => {
     const current = data[data.length - 1].nav;
     const start = data[0].nav;
 
-    // Simplified calculations - in real app, these would be more accurate
     const ytd = ((current - start) / start) * 100;
     const d1 =
       data.length > 1

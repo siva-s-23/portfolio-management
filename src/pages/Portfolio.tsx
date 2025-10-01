@@ -74,35 +74,35 @@ const Portfolio: React.FC = () => {
       try {
         const loadExcel = async (url: string) => {
           const file = await fetch(url);
-          if (!file.ok) throw new Error(`Failed to fetch ${url}`);
-          const buffer = await file.arrayBuffer();
+          if (!file?.ok) throw new Error(`Failed to fetch ${url}`);
+          const buffer = await file?.arrayBuffer();
           const workbook = XLSX.read(buffer, { type: "array" });
-          const sheetName = workbook.SheetNames[0];
-          const sheet = workbook.Sheets[sheetName];
+          const sheetName = workbook?.SheetNames?.[0];
+          const sheet = workbook?.Sheets?.[sheetName];
 
           const rawRows: any[] = XLSX.utils.sheet_to_json(sheet, {
             header: 1,
             blankrows: false,
           });
 
-          const headerRowIndex = rawRows.findIndex((row) =>
-            row.some((cell: any) =>
-              String(cell).toLowerCase().includes("nav date")
+          const headerRowIndex = rawRows?.findIndex?.((row) =>
+            row?.some?.((cell: any) =>
+              String(cell)?.toLowerCase?.()?.includes("nav date")
             )
           );
           if (headerRowIndex === -1) {
             throw new Error("No header row found in Excel file");
           }
 
-          const headers = rawRows[headerRowIndex].map((h: any) =>
-            String(h).trim().toLowerCase()
+          const headers = rawRows?.[headerRowIndex]?.map?.((h: any) =>
+            String(h)?.trim?.()?.toLowerCase?.()
           );
-          const dataRows = rawRows.slice(headerRowIndex + 1);
+          const dataRows = rawRows?.slice?.(headerRowIndex + 1);
 
-          return dataRows.map((row) => {
+          return dataRows?.map?.((row) => {
             const obj: any = {};
-            headers.forEach((h: string, i: number) => {
-              obj[h] = row[i];
+            headers?.forEach?.((h: string, i: number) => {
+              obj[h] = row?.[i];
             });
             return obj;
           });
@@ -116,24 +116,24 @@ const Portfolio: React.FC = () => {
         try {
           niftyJson = await loadExcel("/data/benchmark.xlsx");
         } catch (err) {
-          console.warn("benchmark.xlsx not found, using dummy data instead");
-          niftyJson = focusedJson.map((row) => ({
-            "nav date": row["nav date"],
+          console?.warn?.("benchmark.xlsx not found, using dummy data instead");
+          niftyJson = focusedJson?.map?.((row) => ({
+            "nav date": row?.["nav date"],
             "nav (rs)": (
-              row["nav (rs)"] *
+              row?.["nav (rs)"] *
               (0.95 + Math.random() * 0.1) *
               2
-            ).toFixed(2),
+            )?.toFixed?.(2),
           }));
         }
 
         const toNavData = (rows: any[]): NavData[] =>
           rows
-            .map((row) => ({
-              date: row["nav date"],
-              nav: parseFloat(row["nav (rs)"]),
+            ?.map?.((row) => ({
+              date: row?.["nav date"],
+              nav: parseFloat(row?.["nav (rs)"]),
             }))
-            .reverse();
+            ?.reverse?.();
 
         const focusedNavData = toNavData(focusedJson);
         const niftyNavData = toNavData(niftyJson);
@@ -141,26 +141,29 @@ const Portfolio: React.FC = () => {
         setFocusedData(focusedNavData);
         setNifty50Data(niftyNavData);
 
-        setFocusedMinDate(focusedNavData[0]?.date || "");
+        setFocusedMinDate(focusedNavData?.[0]?.date || "");
         setFocusedMaxDate(
-          focusedNavData[focusedNavData.length - 1]?.date || ""
+          focusedNavData?.[focusedNavData?.length - 1]?.date || ""
         );
-        setNiftyMinDate(niftyNavData[0]?.date || "");
-        setNiftyMaxDate(niftyNavData[niftyNavData.length - 1]?.date || "");
+        setNiftyMinDate(niftyNavData?.[0]?.date || "");
+        setNiftyMaxDate(niftyNavData?.[niftyNavData?.length - 1]?.date || "");
 
         const chartDataArray: ChartData[] = [];
-        const minLength = Math.min(focusedNavData.length, niftyNavData.length);
+        const minLength = Math.min(
+          focusedNavData?.length ?? 0,
+          niftyNavData?.length ?? 0
+        );
 
         for (let i = 0; i < minLength; i++) {
-          const focusedNav = focusedNavData[i].nav;
-          const niftyNav = niftyNavData[i].nav;
+          const focusedNav = focusedNavData?.[i]?.nav;
+          const niftyNav = niftyNavData?.[i]?.nav;
           const maxFocused = Math.max(
-            ...focusedNavData.slice(0, i + 1).map((d) => d.nav)
+            ...(focusedNavData?.slice?.(0, i + 1)?.map?.((d) => d?.nav) ?? [0])
           );
           const drawdown = ((focusedNav - maxFocused) / maxFocused) * 100;
 
           chartDataArray.push({
-            date: focusedNavData[i].date,
+            date: focusedNavData?.[i]?.date,
             focused: focusedNav,
             nifty50: niftyNav,
             drawdown,
@@ -179,7 +182,7 @@ const Portfolio: React.FC = () => {
 
         setLoading(false);
       } catch (error) {
-        console.error("Error loading Excel data:", error);
+        console?.error?.("Error loading Excel data:", error);
         setLoading(false);
       }
     };
@@ -208,8 +211,8 @@ const Portfolio: React.FC = () => {
       setFilteredChartData([]);
     } else {
       setNoData(false);
-      const filtered = chartData.filter(
-        (d) => new Date(d.date) >= from && new Date(d.date) <= to
+      const filtered = chartData?.filter?.(
+        (d) => new Date(d?.date) >= from && new Date(d?.date) <= to
       );
       setFilteredChartData(filtered);
     }
@@ -226,7 +229,7 @@ const Portfolio: React.FC = () => {
   const calculatePerformanceMetrics = (
     data: NavData[]
   ): Omit<PerformanceData, "name"> => {
-    if (data.length === 0)
+    if (data?.length === 0)
       return {
         ytd: 0,
         d1: 0,
@@ -241,19 +244,20 @@ const Portfolio: React.FC = () => {
         maxdd: 0,
       };
 
-    const current = data[data.length - 1].nav;
-    const start = data[0].nav;
+    const current = data?.[data?.length - 1]?.nav;
+    const start = data?.[0]?.nav;
 
     const ytd = ((current - start) / start) * 100;
     const d1 =
-      data.length > 1
-        ? ((current - data[data.length - 2].nav) / data[data.length - 2].nav) *
+      data?.length > 1
+        ? ((current - data?.[data?.length - 2]?.nav) /
+            data?.[data?.length - 2]?.nav) *
           100
         : 0;
 
     return {
-      ytd: parseFloat(ytd.toFixed(1)),
-      d1: parseFloat(d1.toFixed(1)),
+      ytd: parseFloat(ytd?.toFixed?.(1)),
+      d1: parseFloat(d1?.toFixed?.(1)),
       w1: 2.9,
       m1: 7.6,
       m3: 2.2,
@@ -360,35 +364,35 @@ const Portfolio: React.FC = () => {
                 </TableRow>
               </TableHead>
               <TableBody>
-                {performanceData.map((row) => (
-                  <TableRow key={row.name}>
-                    <TableCell sx={{ fontWeight: 600 }}>{row.name}</TableCell>
+                {performanceData?.map?.((row) => (
+                  <TableRow key={row?.name}>
+                    <TableCell sx={{ fontWeight: 600 }}>{row?.name}</TableCell>
                     <TableCell
                       align="right"
-                      sx={{ color: row.ytd < 0 ? "#f44336" : "#333333" }}
+                      sx={{ color: row?.ytd < 0 ? "#f44336" : "#333333" }}
                     >
-                      {row.ytd > 0 ? "+" : ""}
-                      {row.ytd}%
+                      {row?.ytd > 0 ? "+" : ""}
+                      {row?.ytd}%
                     </TableCell>
-                    <TableCell align="right">{row.d1}%</TableCell>
-                    <TableCell align="right">{row.w1}%</TableCell>
-                    <TableCell align="right">{row.m1}%</TableCell>
-                    <TableCell align="right">{row.m3}%</TableCell>
-                    <TableCell align="right">{row.m6}%</TableCell>
-                    <TableCell align="right">{row.y1}%</TableCell>
-                    <TableCell align="right">{row.y3}%</TableCell>
-                    <TableCell align="right">{row.y5}%</TableCell>
+                    <TableCell align="right">{row?.d1}%</TableCell>
+                    <TableCell align="right">{row?.w1}%</TableCell>
+                    <TableCell align="right">{row?.m1}%</TableCell>
+                    <TableCell align="right">{row?.m3}%</TableCell>
+                    <TableCell align="right">{row?.m6}%</TableCell>
+                    <TableCell align="right">{row?.y1}%</TableCell>
+                    <TableCell align="right">{row?.y3}%</TableCell>
+                    <TableCell align="right">{row?.y5}%</TableCell>
                     <TableCell
                       align="right"
-                      sx={{ color: row.dd < 0 ? "#f44336" : "#333333" }}
+                      sx={{ color: row?.dd < 0 ? "#f44336" : "#333333" }}
                     >
-                      {row.dd}%
+                      {row?.dd}%
                     </TableCell>
                     <TableCell
                       align="right"
-                      sx={{ color: row.maxdd < 0 ? "#f44336" : "#333333" }}
+                      sx={{ color: row?.maxdd < 0 ? "#f44336" : "#333333" }}
                     >
-                      {row.maxdd}%
+                      {row?.maxdd}%
                     </TableCell>
                   </TableRow>
                 ))}
@@ -425,7 +429,7 @@ const Portfolio: React.FC = () => {
               label="From date"
               type="date"
               value={fromDate}
-              onChange={(e) => setFromDate(e.target.value)}
+              onChange={(e) => setFromDate(e?.target?.value)}
               size="small"
               InputLabelProps={{ shrink: true }}
               sx={{ minWidth: 140 }}
@@ -434,7 +438,7 @@ const Portfolio: React.FC = () => {
               label="To date"
               type="date"
               value={toDate}
-              onChange={(e) => setToDate(e.target.value)}
+              onChange={(e) => setToDate(e?.target?.value)}
               size="small"
               InputLabelProps={{ shrink: true }}
               sx={{ minWidth: 140 }}
@@ -473,7 +477,7 @@ const Portfolio: React.FC = () => {
                       dataKey="date"
                       tick={{ fontSize: 12 }}
                       tickFormatter={(value) =>
-                        new Date(value).toLocaleDateString("en-US", {
+                        new Date(value)?.toLocaleDateString?.("en-US", {
                           month: "short",
                           year: "2-digit",
                         })
@@ -486,7 +490,7 @@ const Portfolio: React.FC = () => {
                     />
                     <Tooltip
                       labelFormatter={(value) =>
-                        new Date(value).toLocaleDateString()
+                        new Date(value)?.toLocaleDateString?.()
                       }
                       formatter={(value, name) => [
                         `${value}`,
@@ -520,7 +524,7 @@ const Portfolio: React.FC = () => {
                       dataKey="date"
                       tick={{ fontSize: 12 }}
                       tickFormatter={(value) =>
-                        new Date(value).toLocaleDateString("en-US", {
+                        new Date(value)?.toLocaleDateString?.("en-US", {
                           month: "short",
                           year: "2-digit",
                         })
@@ -533,7 +537,7 @@ const Portfolio: React.FC = () => {
                     />
                     <Tooltip
                       labelFormatter={(value) =>
-                        new Date(value).toLocaleDateString()
+                        new Date(value)?.toLocaleDateString?.()
                       }
                       formatter={(value) => [`${value}%`, "Drawdown"]}
                     />
